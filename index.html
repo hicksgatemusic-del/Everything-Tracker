@@ -123,7 +123,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace
 
 </main>
 <script>
-{
+(function(){
 const KEY='everything-tracker.v1', ROLL=4; // day starts at 4am
 const $=id=>document.getElementById(id);
 const DEF=['Woke up','Resting HR','Prayer','Reading','Stretch','Run','HR end of run','HR 1 min after','Food','Water','Coffee','Weed','Poo','Wee','Fell asleep'];
@@ -250,7 +250,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;cons
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 
 render();
-}
+})();
 </script>
 </body>
 </html>
