@@ -25,6 +25,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fie
 .lab{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--soft);margin:14px 0 6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='background:#c00;color:#fff;padding:8px;font:13px sans-serif';d.textContent='Error: '+m+' (line '+l+')';(document.body||document.documentElement).insertBefore(d,(document.body||document.documentElement).firstChild)};</script>
 </head>
 <body>
 <main>
@@ -48,8 +49,8 @@ header button{width:44px;padding:0;font-size:22px}
 .scale button.on{background:var(--acc);color:var(--accink)}
 </style>
 <div class="lab">RIGHT NOW</div>
-<div class="scale" id="mood"><b>MOOD</b></div>
-<div class="scale" id="energy"><b>ENERGY</b></div>
+<div class="scale" id="mood"><b>MOOD</b><button type="button" data-s="Mood" data-v="1" aria-label="Mood 1">1</button><button type="button" data-s="Mood" data-v="2" aria-label="Mood 2">2</button><button type="button" data-s="Mood" data-v="3" aria-label="Mood 3">3</button><button type="button" data-s="Mood" data-v="4" aria-label="Mood 4">4</button><button type="button" data-s="Mood" data-v="5" aria-label="Mood 5">5</button></div>
+<div class="scale" id="energy"><b>ENERGY</b><button type="button" data-s="Energy" data-v="1" aria-label="Energy 1">1</button><button type="button" data-s="Energy" data-v="2" aria-label="Energy 2">2</button><button type="button" data-s="Energy" data-v="3" aria-label="Energy 3">3</button><button type="button" data-s="Energy" data-v="4" aria-label="Energy 4">4</button><button type="button" data-s="Energy" data-v="5" aria-label="Energy 5">5</button></div>
 
 <style>
 form{margin-top:6px}
@@ -219,15 +220,15 @@ $('next').addEventListener('click',()=>{if(view<dayOf(Date.now())){view=shift(vi
 
 function backup(){return JSON.stringify({app:'everything-tracker',v:1,saved:new Date().toString(),entries:log})}
 function csv(){const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';return 'day,date,time,what,amount,note\n'+log.slice().sort((a,b)=>a.ts-b.ts).map(e=>{const d=new Date(e.ts);return [dayOf(e.ts),d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),hm(e.ts),q(e.what),q(e.amt),q(e.note)].join(',')}).join('\n')}
-async function copy(txt,msg){$('io').value=txt;try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){$('io').select();toast('Text is in the box — select all and copy')}}
+function copy(txt,msg){$('io').value=txt;var fail=function(){$('io').select();toast('Text is in the box — select all and copy')};try{navigator.clipboard.writeText(txt).then(function(){toast(msg)},fail)}catch(e){fail()}}
 $('copy').addEventListener('click',()=>copy(backup(),'Backup copied'));
 $('csv').addEventListener('click',()=>copy(csv(),'CSV copied'));
-$('share').addEventListener('click',async()=>{
+$('share').addEventListener('click',()=>{
   const name='tracker-backup-'+dayOf(Date.now())+'.json';
   try{
     const file=new File([backup()],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
-  }catch(e){if(e&&e.name==='AbortError')return}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
+  }catch(e){}
   copy(backup(),'Sharing not available here — backup copied instead');
 });
 function restore(txt){
