@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everything tracker</title>
+<meta name="claude:search" content="A simple pocket tracker for logging anything through the day: what, when, how much or how long, and a note. Quick one-tap mood and energy scores sit at the top, with a day-by-day list below. Works offline as a home-screen web app, with backup and CSV export. Also called a habit log, daily log or life log.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#fff;--ink:#111;--soft:#6b6b6b;--line:#e4e4e4;--field:#f3f3f3;--acc:#ff5a1f;--accink:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f2f2f2;--soft:#9a9a9a;--line:#2a2a2a;--field:#1e1e1e;color-scheme:dark}}
+:root[data-theme=light]{--bg:#fff;--ink:#111;--soft:#6b6b6b;--line:#e4e4e4;--field:#f3f3f3;color-scheme:light}
+:root[data-theme=dark]{--bg:#121212;--ink:#f2f2f2;--soft:#9a9a9a;--line:#2a2a2a;--field:#1e1e1e;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:12px 14px 40px}
+button{font:inherit;color:inherit;background:var(--field);border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:0;border-radius:10px;width:100%;min-height:44px;padding:10px 12px}
+.lab{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--soft);margin:14px 0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;align-items:center;gap:8px}
+header h1{flex:1;margin:0;font-size:28px;line-height:1.05;text-align:center}
+header small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:3px}
+header button{width:44px;padding:0;font-size:22px}
+</style>
+<header>
+  <button id="prev" aria-label="Previous day">‹</button>
+  <h1 id="day">Today<small></small></h1>
+  <button id="next" aria-label="Next day">›</button>
+</header>
+
+<style>
+.scale{display:grid;grid-template-columns:5.2em repeat(5,minmax(0,1fr));gap:6px;align-items:center;margin-top:8px}
+.scale b{font-size:14px}
+.scale button{padding:0;font-weight:700}
+.scale button.on{background:var(--acc);color:var(--accink)}
+</style>
+<div class="lab">RIGHT NOW</div>
+<div class="scale" id="mood"><b>MOOD</b></div>
+<div class="scale" id="energy"><b>ENERGY</b></div>
+
+<style>
+form{margin-top:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chips button{flex:none;min-height:36px;border-radius:18px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.go{display:flex;gap:8px;margin-top:14px}
+.go button{flex:1;font-weight:700}
+#save{background:var(--acc);color:var(--accink);font-size:18px}
+</style>
+<form id="f" autocomplete="off">
+  <div class="lab">WHAT</div>
+  <input id="what" placeholder="e.g. Prayer, Run, Coffee">
+  <div class="chips" id="chips" style="margin-top:8px"></div>
+  <div class="row">
+    <div><div class="lab">WHEN</div><input id="when" type="time"></div>
+    <div><div class="lab">HOW MUCH / LONG</div><input id="amt" placeholder="20 min, 1 mug"></div>
+  </div>
+  <div class="lab">NOTE</div>
+  <input id="note" placeholder="optional">
+  <div class="go">
+    <button id="save" type="submit">LOG IT</button>
+    <button id="del" type="button" hidden>Delete</button>
+    <button id="cancel" type="button" hidden>Cancel</button>
+  </div>
+</form>
+
+<style>
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:4px 10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+#list time{font-weight:700;font-variant-numeric:tabular-nums}
+#list .w{font-weight:600}
+#list .a{color:var(--acc);font-weight:600}
+#list .n{grid-column:2;color:var(--soft);font-size:14px}
+#list li.sc .w{color:var(--soft)}
+#empty{color:var(--soft);padding:16px 4px}
+#sum{display:flex;flex-wrap:wrap;gap:6px}
+#sum span{font-size:13px;background:var(--field);border-radius:12px;padding:4px 10px}
+</style>
+<div class="lab" id="lh">LOGGED TODAY</div>
+<div id="sum"></div>
+<ul id="list"></ul>
+<div id="empty" hidden>Nothing logged yet. Tap a chip or type what you did.</div>
+
+<style>
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}
+summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.hint{font-size:13px;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;font-size:15px;max-width:92vw}
+#toast button{min-height:36px;background:var(--acc);color:var(--accink)}
+</style>
+<details>
+  <summary>Backup &amp; export</summary>
+  <p class="hint">Everything is saved only on this phone. Back up once a week: share or copy the backup and keep it on your Mac.</p>
+  <div class="btns">
+    <button id="share" type="button">Share backup file</button>
+    <button id="copy" type="button">Copy backup</button>
+    <button id="csv" type="button">Copy as CSV</button>
+  </div>
+  <textarea id="io" placeholder="Copied text appears here. To restore, paste a backup here and tap Restore."></textarea>
+  <div class="btns">
+    <button id="restore" type="button">Restore from text</button>
+    <label class="hint" style="display:flex;align-items:center;gap:8px">or file <input id="file" type="file" accept=".json,application/json" style="min-height:0;padding:6px"></label>
+  </div>
+  <p class="hint" id="count"></p>
+</details>
+<div id="toast" hidden><span id="tmsg"></span><button id="tbtn" type="button">Undo</button></div>
+
+</main>
+<script>
+{
+const KEY='everything-tracker.v1', ROLL=4; // day starts at 4am
+const $=id=>document.getElementById(id);
+const DEF=['Prayer','Reading','Stretch','Run','Food','Water','Coffee','Weed','Poo','Wee'];
+let log=[], view=dayOf(Date.now()), editing=null, undo=null, tt=null;
+
+try{log=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){log=[]}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){toast('Could not save on this device')}}
+
+function pad(n){return (n<10?'0':'')+n}
+function dayOf(ts){const d=new Date(ts-ROLL*3600e3);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function dayDate(k){const p=k.split('-');return new Date(+p[0],p[1]-1,+p[2])}
+function shift(k,n){const d=dayDate(k);d.setDate(d.getDate()+n);return dayOf(d.getTime()+ROLL*3600e3)}
+function hm(ts){const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function tsFor(k,t){const d=dayDate(k),p=t.split(':');d.setHours(+p[0],+p[1],0,0);if(+p[0]<ROLL)d.setDate(d.getDate()+1);return d.getTime()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+const isScale=w=>w==='Mood'||w==='Energy';
+
+function scales(){
+  ['mood','energy'].forEach(k=>{
+    const name=k==='mood'?'Mood':'Energy', el=$(k);
+    const last=log.filter(e=>e.what===name&&dayOf(e.ts)===view).sort((a,b)=>b.ts-a.ts)[0];
+    el.innerHTML='<b>'+name.toUpperCase()+'</b>'+[1,2,3,4,5].map(n=>'<button type="button" data-s="'+name+'" data-v="'+n+'" class="'+(last&&last.amt==String(n)?'on':'')+'" aria-label="'+name+' '+n+'">'+n+'</button>').join('');
+  });
+}
+function chips(){
+  const c={};log.forEach(e=>{if(!isScale(e.what))c[e.what]=(c[e.what]||0)+1});
+  const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,12);
+  const all=top.concat(DEF.filter(d=>top.indexOf(d)<0));
+  $('chips').innerHTML=all.map(w=>'<button type="button" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('');
+}
+function list(){
+  const today=dayOf(Date.now());
+  const d=dayDate(view);
+  $('day').innerHTML=(view===today?'Today':view===shift(today,-1)?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'long'}))+'<small>'+d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'</small>';
+  $('next').disabled=view>=today;
+  $('lh').textContent=view===today?'LOGGED TODAY':'LOGGED THIS DAY';
+  const items=log.filter(e=>dayOf(e.ts)===view).sort((a,b)=>b.ts-a.ts);
+  $('empty').hidden=items.length>0;
+  $('list').innerHTML=items.map(e=>'<li data-id="'+e.id+'" class="'+(isScale(e.what)?'sc':'')+'"><time>'+hm(e.ts)+'</time><span><span class="w">'+esc(e.what)+'</span>'+(e.amt?' <span class="a">'+esc(isScale(e.what)?e.amt+'/5':e.amt)+'</span>':'')+'</span>'+(e.note?'<span class="n">'+esc(e.note)+'</span>':'')+'</li>').join('');
+  const c={},sc={};items.forEach(e=>{if(isScale(e.what)){(sc[e.what]=sc[e.what]||[]).push(+e.amt)}else c[e.what]=(c[e.what]||0)+1});
+  $('sum').innerHTML=Object.keys(sc).map(k=>{const v=sc[k];return '<span>'+k+' avg '+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+'</span>'}).join('')+Object.keys(c).map(k=>'<span>'+esc(k)+(c[k]>1?' ×'+c[k]:'')+'</span>').join('');
+  $('count').textContent=log.length+' entries saved on this device.';
+  scales();
+}
+function render(){chips();list()}
+function reset(){editing=null;$('f').reset();$('save').textContent='LOG IT';$('del').hidden=$('cancel').hidden=true}
+function toast(m,u){$('tmsg').textContent=m;$('tbtn').hidden=!u;undo=u||null;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undo=null},5000)}
+
+$('f').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const what=$('what').value.trim(); if(!what){$('what').focus();return}
+  const t=$('when').value, amt=$('amt').value.trim(), note=$('note').value.trim();
+  if(editing){
+    const e=log.find(x=>x.id===editing); if(e){e.what=what;e.amt=amt;e.note=note;if(t)e.ts=tsFor(dayOf(e.ts),t)}
+    toast('Updated');
+  }else{
+    const ts=t?tsFor(view,t):(view===dayOf(Date.now())?Date.now():tsFor(view,'12:00'));
+    log.push({id:uid(),ts:ts,what:what,amt:amt,note:note});
+    toast('Logged '+what);
+  }
+  store();reset();render();
+});
+$('chips').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const w=b.dataset.w;$('what').value=w;
+  if(!$('amt').value){const last=log.filter(e=>e.what===w&&e.amt).sort((a,b)=>b.ts-a.ts)[0];if(last)$('amt').value=last.amt}
+});
+function scaleTap(ev){
+  const b=ev.target.closest('button');if(!b)return;
+  const ts=view===dayOf(Date.now())?Date.now():tsFor(view,'12:00');
+  const e={id:uid(),ts:ts,what:b.dataset.s,amt:b.dataset.v,note:''};
+  log.push(e);store();list();
+  toast(b.dataset.s+' '+b.dataset.v+' logged',()=>{log=log.filter(x=>x.id!==e.id);store();list()});
+}
+$('mood').addEventListener('click',scaleTap);
+$('energy').addEventListener('click',scaleTap);
+$('list').addEventListener('click',ev=>{
+  const li=ev.target.closest('li');if(!li)return;
+  const e=log.find(x=>x.id===li.dataset.id);if(!e)return;
+  editing=e.id;$('what').value=e.what;$('when').value=hm(e.ts);$('amt').value=e.amt||'';$('note').value=e.note||'';
+  $('save').textContent='SAVE CHANGES';$('del').hidden=$('cancel').hidden=false;
+  window.scrollTo(0,$('f').offsetTop-10);
+});
+$('del').addEventListener('click',()=>{
+  const e=log.find(x=>x.id===editing);if(!e)return;
+  log=log.filter(x=>x.id!==editing);store();reset();render();
+  toast('Deleted '+e.what,()=>{log.push(e);store();render()});
+});
+$('cancel').addEventListener('click',reset);
+$('tbtn').addEventListener('click',()=>{if(undo){undo();undo=null}$('toast').hidden=true});
+$('prev').addEventListener('click',()=>{view=shift(view,-1);reset();list()});
+$('next').addEventListener('click',()=>{if(view<dayOf(Date.now())){view=shift(view,1);reset();list()}});
+
+function backup(){return JSON.stringify({app:'everything-tracker',v:1,saved:new Date().toString(),entries:log})}
+function csv(){const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';return 'day,date,time,what,amount,note\n'+log.slice().sort((a,b)=>a.ts-b.ts).map(e=>{const d=new Date(e.ts);return [dayOf(e.ts),d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),hm(e.ts),q(e.what),q(e.amt),q(e.note)].join(',')}).join('\n')}
+async function copy(txt,msg){$('io').value=txt;try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){$('io').select();toast('Text is in the box — select all and copy')}}
+$('copy').addEventListener('click',()=>copy(backup(),'Backup copied'));
+$('csv').addEventListener('click',()=>copy(csv(),'CSV copied'));
+$('share').addEventListener('click',async()=>{
+  const name='tracker-backup-'+dayOf(Date.now())+'.json';
+  try{
+    const file=new File([backup()],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  copy(backup(),'Sharing not available here — backup copied instead');
+});
+function restore(txt){
+  try{
+    const d=JSON.parse(txt), arr=Array.isArray(d)?d:d.entries;
+    if(!Array.isArray(arr))throw 0;
+    const ids={};log.forEach(e=>ids[e.id]=1);let n=0;
+    arr.forEach(e=>{if(e&&e.id&&e.ts&&e.what&&!ids[e.id]){log.push({id:String(e.id),ts:+e.ts,what:String(e.what),amt:String(e.amt||''),note:String(e.note||'')});n++}});
+    store();render();toast('Restored '+n+' new entries');
+  }catch(e){toast('That doesn’t look like a tracker backup')}
+}
+$('restore').addEventListener('click',()=>restore($('io').value));
+$('file').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(r.result);r.readAsText(f)});
+
+// keep "Today" correct if the app stays open past 4am
+let lastToday=dayOf(Date.now());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=dayOf(Date.now());if(t!==lastToday){if(view===lastToday)view=t;lastToday=t;render()}});
+
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+render();
+}
+</script>
+</body>
+</html>
