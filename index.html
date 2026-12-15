@@ -67,7 +67,7 @@ form{margin-top:6px}
   <div class="chips" id="chips" style="margin-top:8px"></div>
   <div class="row">
     <div><div class="lab">WHEN</div><input id="when" type="time"></div>
-    <div><div class="lab">HOW MUCH / LONG</div><input id="amt" placeholder="20 min, 1 mug"></div>
+    <div><div class="lab">HOW MUCH / LONG</div><input id="amt" placeholder="20 min, 1 mug, 58 bpm"></div>
   </div>
   <div class="lab">NOTE</div>
   <input id="note" placeholder="optional">
@@ -126,7 +126,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace
 {
 const KEY='everything-tracker.v1', ROLL=4; // day starts at 4am
 const $=id=>document.getElementById(id);
-const DEF=['Prayer','Reading','Stretch','Run','Food','Water','Coffee','Weed','Poo','Wee'];
+const DEF=['Woke up','Resting HR','Prayer','Reading','Stretch','Run','HR end of run','HR 1 min after','Food','Water','Coffee','Weed','Poo','Wee','Fell asleep'];
 let log=[], view=dayOf(Date.now()), editing=null, undo=null, tt=null;
 
 try{log=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){log=[]}
