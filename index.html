@@ -48,6 +48,15 @@ header button{width:44px;padding:0;font-size:22px}
 .scale button{padding:0;font-weight:700}
 .scale button.on{background:var(--acc);color:var(--accink)}
 </style>
+<style>
+#qf{display:flex;gap:8px;margin-top:12px}
+#qf input{flex:1}
+#qf button{background:var(--acc);color:var(--accink);font-weight:700}
+</style>
+<form id="qf" autocomplete="off">
+  <input id="q" placeholder="Quick: wee 200ml · poo type 4 11:30" autocapitalize="none" enterkeyhint="done">
+  <button type="submit">Add</button>
+</form>
 <div class="lab">RIGHT NOW</div>
 <div class="scale" id="mood"><b>MOOD</b><button type="button" data-s="Mood" data-v="1" aria-label="Mood 1">1</button><button type="button" data-s="Mood" data-v="2" aria-label="Mood 2">2</button><button type="button" data-s="Mood" data-v="3" aria-label="Mood 3">3</button><button type="button" data-s="Mood" data-v="4" aria-label="Mood 4">4</button><button type="button" data-s="Mood" data-v="5" aria-label="Mood 5">5</button></div>
 <div class="scale" id="energy"><b>ENERGY</b><button type="button" data-s="Energy" data-v="1" aria-label="Energy 1">1</button><button type="button" data-s="Energy" data-v="2" aria-label="Energy 2">2</button><button type="button" data-s="Energy" data-v="3" aria-label="Energy 3">3</button><button type="button" data-s="Energy" data-v="4" aria-label="Energy 4">4</button><button type="button" data-s="Energy" data-v="5" aria-label="Energy 5">5</button></div>
@@ -126,7 +135,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace
 (function(){
 const KEY='everything-tracker.v1', ROLL=4; // day starts at 4am
 const $=id=>document.getElementById(id);
-const DEF=['Woke up','Resting HR','Prayer','Reading','Stretch','Run','HR end of run','HR 1 min after','Food','Water','Coffee','Weed','Poo','Wee','Fell asleep'];
+const DEF=['Woke up','Resting HR','Prayer','Reading','Stretch','Run','HR end of run','HR 1 min after','Food','Water','Coffee','Weed','Poo','Wee','Fell asleep','Lights out'];
 let log=[], view=dayOf(Date.now()), editing=null, undo=null, tt=null;
 
 try{log=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){log=[]}
@@ -186,6 +195,36 @@ $('f').addEventListener('submit',ev=>{
     toast('Logged '+what);
   }
   store();reset();render();
+});
+function quick(line){
+  line=line.trim().replace(/\s+/g,' ');if(!line)return null;
+  let parts=line.split(',').map(x=>x.trim()).filter(Boolean), time='', what='', rest='';
+  const tm=/(?:^|\s)(now|\d{1,2}[:.]\d{2}\s?(?:am|pm)?|\d{1,2}\s?(?:am|pm))$/i;
+  let body=parts.join(' ');
+  const m=body.match(tm);
+  if(m){body=body.slice(0,m.index).trim();const t=m[1].toLowerCase();
+    if(t!=='now'){const mm=t.match(/(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?/);let h=+mm[1],mi=+(mm[2]||0);if(mm[3]==='pm'&&h<12)h+=12;if(mm[3]==='am'&&h===12)h=0;if(h>23||mi>59)return null;time=pad(h)+':'+pad(mi)}}
+  if(parts.length>1){what=parts[0];rest=parts.slice(1).join(', ').replace(tm,'').trim()}
+  else{
+    const names={};DEF.concat(log.map(e=>e.what)).forEach(n=>{names[n.toLowerCase()]=n});
+    const lower=body.toLowerCase();
+    const hit=Object.keys(names).sort((a,b)=>b.length-a.length).find(n=>lower===n||lower.indexOf(n+' ')===0);
+    if(hit){what=names[hit];rest=body.slice(hit.length).trim()}
+    else{const i=body.indexOf(' ');what=i<0?body:body.slice(0,i);rest=i<0?'':body.slice(i+1)}
+  }
+  rest=rest.replace(/^[,\s]+|[,\s]+$/g,'');
+  if(!what)return null;
+  const known={};DEF.concat(log.map(e=>e.what)).forEach(n=>{known[n.toLowerCase()]=n});
+  what=known[what.toLowerCase()]||what.charAt(0).toUpperCase()+what.slice(1);
+  return {what:what,amt:rest,time:time};
+}
+$('qf').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const r=quick($('q').value);if(!r){toast('Try e.g. "wee 200ml" or "poo type 4 11:30"');return}
+  const ts=r.time?tsFor(view,r.time):(view===dayOf(Date.now())?Date.now():tsFor(view,'12:00'));
+  const e={id:uid(),ts:ts,what:r.what,amt:r.amt,note:''};
+  log.push(e);store();$('q').value='';render();
+  toast('Logged '+r.what+(r.amt?' · '+r.amt:'')+' · '+hm(ts),()=>{log=log.filter(x=>x.id!==e.id);store();render()});
 });
 $('chips').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
